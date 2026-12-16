@@ -62,6 +62,7 @@ class TodoProvider extends ChangeNotifier {
 
   Future<void> loadData({String? userId}) async {
     final targetUserId = userId ?? _userId;
+
     if (targetUserId == null || targetUserId.isEmpty) return;
 
     _userId = targetUserId;
@@ -115,16 +116,45 @@ class TodoProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Импорт резервной копии
+  Future<int> importBackup(Map<String, dynamic> backup) async {
+    final uid = _userId;
+
+    if (uid == null || uid.isEmpty) {
+      throw Exception('Сначала войдите в аккаунт.');
+    }
+
+    final categories = backup['categories'];
+    final todos = backup['todos'];
+
+    if (categories is! List || todos is! List) {
+      throw const FormatException('Некорректная структура резервной копии.');
+    }
+
+    final count = await _db.importBackup(
+      userId: uid,
+      categories: categories,
+      todos: todos,
+    );
+
+    await loadData(userId: uid);
+
+    return count;
+  }
+
+  // Добавление задачи
   Future<void> addTodo(TodoItem item) async {
     await _db.addTodo(item);
     await loadData();
   }
 
+  // Обновление задачи
   Future<void> updateTodo(TodoItem item) async {
     await _db.updateTodo(item);
     await loadData();
   }
 
+  // Изменение статуса задачи
   Future<void> toggleTodoCompleted(TodoItem item) async {
     final updated = TodoItem(
       id: item.id,
@@ -136,39 +166,50 @@ class TodoProvider extends ChangeNotifier {
       isCompleted: !item.isCompleted,
       createdAt: item.createdAt,
     );
+
     await _db.updateTodo(updated);
     await loadData();
   }
 
+  // Удаление задачи
   Future<void> deleteTodo(String id) async {
     await _db.deleteTodo(id);
     await loadData();
   }
 
+  // Удаление всех выполненных задач
   Future<int> clearCompletedTodos() async {
     final completed = _todos.where((t) => t.isCompleted).toList();
+
     for (final item in completed) {
       await _db.deleteTodo(item.id);
     }
+
     if (completed.isNotEmpty) {
       await loadData();
     }
+
     return completed.length;
   }
 
+  // Добавление категории
   Future<void> addCategory({
     required String name,
     int colorValue = 0xFF3F51B5,
   }) async {
     final uid = _userId;
+
     if (uid == null || uid.isEmpty) return;
 
     await _db.addCategory(userId: uid, name: name, colorValue: colorValue);
+
     await loadData();
   }
 
+  // Удаление категории
   Future<void> deleteCategory(CategoryItem category) async {
     final uid = _userId;
+
     if (uid == null || uid.isEmpty) return;
 
     await _db.deleteCategory(
@@ -176,18 +217,36 @@ class TodoProvider extends ChangeNotifier {
       categoryId: category.id,
       categoryName: category.name,
     );
+
     await loadData();
   }
 
+  // Обновление категории
+  Future<void> updateCategory({
+    required CategoryItem updatedCategory,
+    required String oldName,
+  }) async {
+    final uid = _userId;
+
+    if (uid == null || uid.isEmpty) {
+      throw Exception('Пользователь не авторизован.');
+    }
+
+    await _db.updateCategory(
+      updatedCategory: updatedCategory,
+      oldName: oldName,
+    );
+
+    await loadData(userId: uid);
+  }
+
+  // Переименование категории
   Future<void> renameCategory({
     required CategoryItem category,
     required String newName,
   }) async {
-    final uid = _userId;
-    if (uid == null || uid.isEmpty) return;
-
     final updated = category.copyWith(name: newName);
-    await _db.updateCategory(updatedCategory: updated, oldName: category.name);
-    await loadData();
+
+    await updateCategory(updatedCategory: updated, oldName: category.name);
   }
 }

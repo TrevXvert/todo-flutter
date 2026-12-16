@@ -398,4 +398,84 @@ class DatabaseHelper {
       throw DatabaseExceptionApp('Не удалось удалить задачу: $e');
     }
   }
+
+  /// Imports a backup into the currently signed-in user's local database.
+  /// Existing categories are kept; missing categories are created. Tasks are
+  /// appended with fresh database IDs and the current user's ID.
+  Future<int> importBackup({
+    required String userId,
+    required List<dynamic> categories,
+    required List<dynamic> todos,
+  }) async {
+    final uid = int.tryParse(userId);
+    if (uid == null || uid <= 0) {
+      throw DatabaseExceptionApp('Не удалось определить пользователя.');
+    }
+
+    try {
+      final db = await database;
+      var importedCount = 0;
+      await db.transaction((txn) async {
+        final known = <String>{};
+        final existingRows = await txn.query(
+          'categories',
+          columns: ['name'],
+          where: 'user_id = ?',
+          whereArgs: [uid],
+        );
+        for (final row in existingRows) {
+          known.add(row['name'].toString().toLowerCase());
+        }
+
+        for (final raw in categories) {
+          final item = Map<String, dynamic>.from(raw as Map);
+          final name = (item['name'] as String).trim();
+          if (name.isEmpty || known.contains(name.toLowerCase())) continue;
+          final color = item['colorValue'] is int
+              ? item['colorValue'] as int
+              : 0xFF3F51B5;
+          await txn.insert('categories', {
+            'user_id': uid,
+            'name': name,
+            'color_value': color,
+          });
+          known.add(name.toLowerCase());
+        }
+
+        for (final raw in todos) {
+          final item = Map<String, dynamic>.from(raw as Map);
+          final title = (item['title'] as String).trim();
+          if (title.isEmpty) continue;
+          var category = (item['category'] ?? 'Личное').toString().trim();
+          if (category.isEmpty) category = 'Личное';
+          if (!known.contains(category.toLowerCase())) {
+            await txn.insert('categories', {
+              'user_id': uid,
+              'name': category,
+              'color_value': 0xFF3F51B5,
+            });
+            known.add(category.toLowerCase());
+          }
+
+          await txn.insert('todos', {
+            'title': title,
+            'description': (item['description'] ?? '').toString(),
+            'priority': (item['priority'] ?? 'Низкий').toString(),
+            'category': category,
+            'is_completed': item['isCompleted'] == true ? 1 : 0,
+            'user_id': uid,
+            'created_at': (item['createdAt'] ?? '').toString().isNotEmpty
+                ? item['createdAt'].toString()
+                : DateTime.now().toIso8601String(),
+          });
+          importedCount++;
+        }
+      });
+      return importedCount;
+    } catch (e) {
+      if (e is DatabaseExceptionApp) rethrow;
+      throw DatabaseExceptionApp('Не удалось импортировать резервную копию: $e');
+    }
+  }
+
 }

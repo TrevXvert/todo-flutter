@@ -5,6 +5,7 @@ import '../services/database_helper.dart';
 import '../utils/todo_filter_helper.dart';
 import '../widgets/confirm_delete_dialog.dart';
 import 'categories_screen.dart';
+import 'data_exchange_screen.dart';
 import 'login_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -198,6 +199,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         MaterialPageRoute(
                           builder: (context) =>
                               CategoriesScreen(userId: widget.userId!),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.import_export_outlined,
+                      color: Colors.teal,
+                    ),
+                    title: const Text('Импорт и экспорт'),
+                    subtitle: const Text(
+                      'JSON, PDF и QR-код для скачивания',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const DataExchangeScreen(),
                         ),
                       );
                     },

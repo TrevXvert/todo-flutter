@@ -16,19 +16,20 @@ class CategoriesScreen extends StatefulWidget {
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
   static const List<int> _paletteColors = [
-    0xFF3F51B5, // Индиго
-    0xFF00796B, // Бирюзовый
-    0xFFE65100, // Оранжевый
-    0xFF7B1FA2, // Фиолетовый
-    0xFF2E7D32, // Зелёный
-    0xFFC62828, // Красный
-    0xFF0288D1, // Голубой
-    0xFFF9A825, // Жёлтый
-    0xFF5D4037, // Коричневый
-    0xFF455A64, // Серо-синий
+    0xFF3F51B5,
+    0xFF00796B,
+    0xFFE65100,
+    0xFF7B1FA2,
+    0xFF2E7D32,
+    0xFFC62828,
+    0xFF0288D1,
+    0xFFF9A825,
+    0xFF5D4037,
+    0xFF455A64,
   ];
 
   final TextEditingController _nameController = TextEditingController();
+
   int _selectedColorValue = _paletteColors.first;
   bool _isSubmitting = false;
 
@@ -40,15 +41,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   String? _validateCategoryName(String? value) {
     final text = value?.trim() ?? '';
+
     if (text.isEmpty) return 'Введите название категории';
     if (text.length < 2) return 'Минимум 2 символа';
     if (text.length > 30) return 'Максимум 30 символов';
-    if (text.toLowerCase() == 'все') return 'Название «Все» зарезервировано';
+    if (text.toLowerCase() == 'все') {
+      return 'Название «Все» зарезервировано';
+    }
+
     return null;
   }
 
   Future<void> _createCategory() async {
     final error = _validateCategoryName(_nameController.text);
+
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error), backgroundColor: Colors.red),
@@ -57,27 +63,35 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     }
 
     setState(() => _isSubmitting = true);
+
     try {
       await context.read<TodoProvider>().addCategory(
         name: _nameController.text.trim(),
         colorValue: _selectedColorValue,
       );
+
       if (!mounted) return;
+
       _nameController.clear();
+
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Категория добавлена')));
     } catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
       );
     } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
   }
 
   Future<void> _editCategoryDialog(CategoryItem category) async {
     final editController = TextEditingController(text: category.name);
+
     int pickedColor = category.colorValue;
     String? localError;
 
@@ -110,49 +124,57 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     _ColorPaletteRow(
                       colors: _paletteColors,
                       selectedColor: pickedColor,
-                      onSelect: (c) => setDialogState(() => pickedColor = c),
+                      onSelect: (color) {
+                        setDialogState(() {
+                          pickedColor = color;
+                        });
+                      },
                     ),
                   ],
                 ),
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
                   child: const Text('Отмена'),
                 ),
                 ElevatedButton(
                   onPressed: () async {
-                    final err = _validateCategoryName(editController.text);
-                    if (err != null) {
-                      setDialogState(() => localError = err);
+                    final error = _validateCategoryName(editController.text);
+
+                    if (error != null) {
+                      setDialogState(() {
+                        localError = error;
+                      });
                       return;
                     }
 
                     final newName = editController.text.trim();
+
+                    // Создаём обновлённую категорию
+                    final updated = category.copyWith(
+                      name: newName,
+                      colorValue: pickedColor,
+                    );
+
                     Navigator.pop(dialogContext);
 
                     try {
-                      final updated = category.copyWith(
-                        name: newName,
-                        colorValue: pickedColor,
+                      await context.read<TodoProvider>().updateCategory(
+                        updatedCategory: updated,
+                        oldName: category.name,
                       );
-                      await context.read<TodoProvider>().renameCategory(
-                        category: category,
-                        newName: newName,
-                      );
-                      // Если цвет тоже поменялся, обновим через БД отдельно при необходимости
-                      if (updated.colorValue != category.colorValue &&
-                          mounted) {
-                        await context.read<TodoProvider>().loadData(
-                          userId: widget.userId,
-                        );
-                      }
+
                       if (!mounted) return;
+
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Категория обновлена')),
                       );
                     } catch (e) {
                       if (!mounted) return;
+
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(e.toString()),
@@ -179,16 +201,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       itemTitle: category.name,
       entityName: 'категорию',
     );
+
     if (!confirmed || !mounted) return;
 
     try {
       await context.read<TodoProvider>().deleteCategory(category);
+
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Категория «${category.name}» удалена')),
       );
     } catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
       );
@@ -241,7 +267,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   _ColorPaletteRow(
                     colors: _paletteColors,
                     selectedColor: _selectedColorValue,
-                    onSelect: (c) => setState(() => _selectedColorValue = c),
+                    onSelect: (color) {
+                      setState(() {
+                        _selectedColorValue = color;
+                      });
+                    },
                   ),
                 ],
               ),
@@ -257,6 +287,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final cat = categories[index];
+
                       return Card(
                         child: ListTile(
                           leading: CircleAvatar(
@@ -273,7 +304,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                               IconButton(
                                 tooltip: 'Изменить',
                                 icon: const Icon(Icons.edit_outlined),
-                                onPressed: () => _editCategoryDialog(cat),
+                                onPressed: () {
+                                  _editCategoryDialog(cat);
+                                },
                               ),
                               IconButton(
                                 tooltip: 'Удалить',
@@ -283,7 +316,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 ),
                                 onPressed: categories.length <= 1
                                     ? null
-                                    : () => _deleteCategory(cat),
+                                    : () {
+                                        _deleteCategory(cat);
+                                      },
                               ),
                             ],
                           ),
@@ -316,6 +351,7 @@ class _ColorPaletteRow extends StatelessWidget {
       runSpacing: 10,
       children: colors.map((colorValue) {
         final isSelected = colorValue == selectedColor;
+
         return GestureDetector(
           onTap: () => onSelect(colorValue),
           child: Container(

@@ -131,6 +131,20 @@ class _MainListScreenState extends State<MainListScreen> {
     }
   }
 
+  // Возвращает цвет категории, к которой относится задача.
+  // Если категория не найдена или не выбрана, используется серый цвет.
+  Color _categoryColor(String category, TodoProvider provider) {
+    if (category.trim().isEmpty) return Colors.grey;
+
+    for (final cat in provider.categories) {
+      if (cat.name == category) {
+        return Color(cat.colorValue);
+      }
+    }
+
+    return Colors.grey;
+  }
+
   Color _priorityColor(String priority) {
     switch (priority.toLowerCase()) {
       case 'высокий':
@@ -372,8 +386,36 @@ class _MainListScreenState extends State<MainListScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final item = visibleTodos[index];
+                        final categoryColor = _categoryColor(
+                          item.category,
+                          provider,
+                        );
+
                         return Card(
-                          child: ListTile(
+                          // Небольшая тень, чтобы карточки не выглядели
+                          // слишком тяжёлыми на главном экране.
+                          elevation: 1.5,
+                          shadowColor: categoryColor.withOpacity(0.14),
+                          margin: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: categoryColor.withOpacity(0.12),
+                              width: 1,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Цветная полоска категории слева.
+                                Container(
+                                  width: 4,
+                                  color: categoryColor,
+                                ),
+                                Expanded(
+                                  child: ListTile(
                             leading: Checkbox(
                               value: item.isCompleted,
                               onChanged: (_) => _toggleCompleted(item),
@@ -405,20 +447,43 @@ class _MainListScreenState extends State<MainListScreen> {
                                   children: [
                                     if (item.category.isNotEmpty)
                                       Chip(
-                                        label: Text(item.category),
+                                        label: Text(
+                                          item.category,
+                                          style: TextStyle(
+                                            color: categoryColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        backgroundColor: categoryColor.withOpacity(0.12),
+                                        side: BorderSide(
+                                          color: categoryColor.withOpacity(0.30),
+                                        ),
                                         visualDensity: VisualDensity.compact,
                                       ),
                                     if (item.priority.isNotEmpty)
-                                      Chip(
-                                        label: Text(
-                                          item.priority,
-                                          style: TextStyle(
-                                            color: _priorityColor(
+                                      Builder(
+                                        builder: (context) {
+                                          final priorityColor =
+                                              _priorityColor(item.priority);
+
+                                          return Chip(
+                                            label: Text(
                                               item.priority,
+                                              style: TextStyle(
+                                                color: priorityColor,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
-                                          ),
-                                        ),
-                                        visualDensity: VisualDensity.compact,
+                                            backgroundColor: priorityColor
+                                                .withOpacity(0.10),
+                                            side: BorderSide(
+                                              color: priorityColor
+                                                  .withOpacity(0.28),
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                          );
+                                        },
                                       ),
                                   ],
                                 ),
@@ -433,6 +498,10 @@ class _MainListScreenState extends State<MainListScreen> {
                               onPressed: () => _confirmAndDelete(item),
                             ),
                             onTap: () => _openDetailScreen(item),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },
