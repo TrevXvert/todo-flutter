@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -34,17 +32,23 @@ class PdfExportService {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
         build: (context) => [
-          pw.Text('Ежедневник дел',
-              style: pw.TextStyle(font: bold, fontSize: 22)),
+          pw.Text(
+            'Ежедневник дел',
+            style: pw.TextStyle(font: bold, fontSize: 22),
+          ),
           pw.SizedBox(height: 5),
           pw.Text('Экспортировано: ${DateTime.now().toLocal()}'),
           pw.SizedBox(height: 16),
-          pw.Wrap(spacing: 18, runSpacing: 8, children: [
-            _stat('Всего задач', todos.length.toString(), bold),
-            _stat('Выполнено', completed.toString(), bold),
-            _stat('Активно', (todos.length - completed).toString(), bold),
-            _stat('Категорий', categories.length.toString(), bold),
-          ]),
+          pw.Wrap(
+            spacing: 18,
+            runSpacing: 8,
+            children: [
+              _stat('Всего задач', todos.length.toString(), bold),
+              _stat('Выполнено', completed.toString(), bold),
+              _stat('Активно', (todos.length - completed).toString(), bold),
+              _stat('Категорий', categories.length.toString(), bold),
+            ],
+          ),
           pw.SizedBox(height: 20),
           if (todos.isEmpty)
             pw.Text('Задач пока нет.')
@@ -61,13 +65,11 @@ class PdfExportService {
               }).toList(),
               headerStyle: pw.TextStyle(font: bold, fontSize: 9),
               cellStyle: const pw.TextStyle(fontSize: 8),
-              headerDecoration:
-                  const pw.BoxDecoration(color: PdfColors.grey300),
-              cellPadding: const pw.EdgeInsets.all(6),
-              border: pw.TableBorder.all(
-                color: PdfColors.grey400,
-                width: 0.5,
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.grey300,
               ),
+              cellPadding: const pw.EdgeInsets.all(6),
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
               cellAlignments: {
                 0: pw.Alignment.centerLeft,
                 1: pw.Alignment.centerLeft,
@@ -83,11 +85,17 @@ class PdfExportService {
             runSpacing: 8,
             children: categories.map((category) {
               final color = categoryColors[category.name] ?? PdfColors.grey;
-              return pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
-                pw.Container(width: 9, height: 9, color: color),
-                pw.SizedBox(width: 5),
-                pw.Text(category.name, style: const pw.TextStyle(fontSize: 9)),
-              ]);
+              return pw.Row(
+                mainAxisSize: pw.MainAxisSize.min,
+                children: [
+                  pw.Container(width: 9, height: 9, color: color),
+                  pw.SizedBox(width: 5),
+                  pw.Text(
+                    category.name,
+                    style: const pw.TextStyle(fontSize: 9),
+                  ),
+                ],
+              );
             }).toList(),
           ),
         ],
@@ -103,10 +111,13 @@ class PdfExportService {
         border: pw.Border.all(color: PdfColors.grey400),
         borderRadius: pw.BorderRadius.circular(5),
       ),
-      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text(value, style: pw.TextStyle(font: bold, fontSize: 14)),
-        pw.Text(label, style: const pw.TextStyle(fontSize: 8)),
-      ]),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(value, style: pw.TextStyle(font: bold, fontSize: 14)),
+          pw.Text(label, style: const pw.TextStyle(fontSize: 8)),
+        ],
+      ),
     );
   }
 }

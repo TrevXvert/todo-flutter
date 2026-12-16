@@ -1,4 +1,15 @@
 class TodoItem {
+  static const priorities = ['Низкий', 'Средний', 'Высокий'];
+
+  /// Приводит произвольную строку к одному из допустимых приоритетов.
+  static String normalizePriority(Object? raw) {
+    final value = (raw ?? '').toString().trim();
+    for (final p in priorities) {
+      if (p.toLowerCase() == value.toLowerCase()) return p;
+    }
+    return priorities.first;
+  }
+
   String id;
   String userId;
   String title;

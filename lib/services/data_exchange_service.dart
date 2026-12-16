@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -16,34 +17,66 @@ class DataExchangeService {
       'formatVersion': 1,
       'exportedAt': DateTime.now().toIso8601String(),
       'categories': categories
-          .map((category) => {
-                'name': category.name,
-                'colorValue': category.colorValue,
-              })
+          .map(
+            (category) => {
+              'name': category.name,
+              'colorValue': category.colorValue,
+            },
+          )
           .toList(),
       'todos': todos
-          .map((todo) => {
-                'title': todo.title,
-                'description': todo.description,
-                'priority': todo.priority,
-                'category': todo.category,
-                'isCompleted': todo.isCompleted,
-                'createdAt': todo.createdAt,
-              })
+          .map(
+            (todo) => {
+              'title': todo.title,
+              'description': todo.description,
+              'priority': todo.priority,
+              'category': todo.category,
+              'isCompleted': todo.isCompleted,
+              'createdAt': todo.createdAt,
+            },
+          )
           .toList(),
     };
-    return Uint8List.fromList(utf8.encode(
-      const JsonEncoder.withIndent('  ').convert(data),
-    ));
+    return Uint8List.fromList(
+      utf8.encode(const JsonEncoder.withIndent('  ').convert(data)),
+    );
+  }
+
+  /// Сохраняет файл через системный диалог.
+  /// На Android/iOS file_picker сам записывает bytes, а на Windows/Linux/macOS
+  /// только возвращает выбранный путь — поэтому файл пишем вручную.
+  static Future<String?> saveBytes({
+    required Uint8List bytes,
+    required String dialogTitle,
+    required String fileName,
+    required String extension,
+  }) async {
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: [extension],
+      bytes: bytes,
+    );
+    if (path == null) return null;
+
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      var target = path;
+      if (!target.toLowerCase().endsWith('.$extension')) {
+        target = '$target.$extension';
+      }
+      await File(target).writeAsBytes(bytes, flush: true);
+      return target;
+    }
+    return path;
   }
 
   static Future<String?> saveJson(Uint8List bytes) {
-    return FilePicker.platform.saveFile(
+    return saveBytes(
+      bytes: bytes,
       dialogTitle: 'Сохранить резервную копию',
       fileName: 'shurin_todolist_${DateTime.now().millisecondsSinceEpoch}.json',
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-      bytes: bytes,
+      extension: 'json',
     );
   }
 
@@ -63,7 +96,16 @@ class DataExchangeService {
       throw Exception('Не удалось прочитать выбранный файл.');
     }
 
-    final decoded = jsonDecode(utf8.decode(bytes));
+    // Редакторы под Windows часто добавляют BOM — jsonDecode на нём падает.
+    var text = utf8.decode(bytes, allowMalformed: true);
+    if (text.startsWith('\uFEFF')) text = text.substring(1);
+
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(text);
+    } on FormatException {
+      throw const FormatException('Файл не является корректным JSON.');
+    }
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Неверная структура JSON-файла.');
     }
@@ -73,14 +115,16 @@ class DataExchangeService {
       throw const FormatException('Формат файла не поддерживается.');
     }
 
-    // Validate the full file before touching the database.
     for (final item in decoded['categories'] as List) {
-      if (item is! Map || item['name'] is! String) {
+      if (item is! Map ||
+          item['name'] is! String ||
+          (item['name'] as String).trim().isEmpty) {
         throw const FormatException('Некорректная категория в JSON.');
       }
     }
     for (final item in decoded['todos'] as List) {
-      if (item is! Map || item['title'] is! String ||
+      if (item is! Map ||
+          item['title'] is! String ||
           (item['title'] as String).trim().isEmpty) {
         throw const FormatException('Некорректная задача в JSON.');
       }

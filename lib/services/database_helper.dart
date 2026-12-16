@@ -431,8 +431,10 @@ class DatabaseHelper {
           final item = Map<String, dynamic>.from(raw as Map);
           final name = (item['name'] as String).trim();
           if (name.isEmpty || known.contains(name.toLowerCase())) continue;
-          final color = item['colorValue'] is int
-              ? item['colorValue'] as int
+          final rawColor = item['colorValue'];
+          final color =
+              rawColor is int && rawColor >= 0 && rawColor <= 0xFFFFFFFF
+              ? rawColor
               : 0xFF3F51B5;
           await txn.insert('categories', {
             'user_id': uid,
@@ -460,7 +462,7 @@ class DatabaseHelper {
           await txn.insert('todos', {
             'title': title,
             'description': (item['description'] ?? '').toString(),
-            'priority': (item['priority'] ?? 'Низкий').toString(),
+            'priority': TodoItem.normalizePriority(item['priority']),
             'category': category,
             'is_completed': item['isCompleted'] == true ? 1 : 0,
             'user_id': uid,
@@ -474,8 +476,9 @@ class DatabaseHelper {
       return importedCount;
     } catch (e) {
       if (e is DatabaseExceptionApp) rethrow;
-      throw DatabaseExceptionApp('Не удалось импортировать резервную копию: $e');
+      throw DatabaseExceptionApp(
+        'Не удалось импортировать резервную копию: $e',
+      );
     }
   }
-
 }

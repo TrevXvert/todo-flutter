@@ -254,7 +254,7 @@ class _MainListScreenState extends State<MainListScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<TaskStatusFilter>(
-                    value: provider.statusFilter,
+                    initialValue: provider.statusFilter,
                     decoration: const InputDecoration(
                       labelText: 'Статус',
                       border: OutlineInputBorder(),
@@ -274,7 +274,8 @@ class _MainListScreenState extends State<MainListScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: categoryNames.contains(provider.categoryFilter)
+                    initialValue:
+                        categoryNames.contains(provider.categoryFilter)
                         ? provider.categoryFilter
                         : 'Все',
                     decoration: const InputDecoration(
@@ -383,7 +384,7 @@ class _MainListScreenState extends State<MainListScreen> {
                     child: ListView.separated(
                       padding: const EdgeInsets.all(12),
                       itemCount: visibleTodos.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final item = visibleTodos[index];
                         final categoryColor = _categoryColor(
@@ -395,12 +396,12 @@ class _MainListScreenState extends State<MainListScreen> {
                           // Небольшая тень, чтобы карточки не выглядели
                           // слишком тяжёлыми на главном экране.
                           elevation: 1.5,
-                          shadowColor: categoryColor.withOpacity(0.14),
+                          shadowColor: categoryColor.withValues(alpha: 0.14),
                           margin: EdgeInsets.zero,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                             side: BorderSide(
-                              color: categoryColor.withOpacity(0.12),
+                              color: categoryColor.withValues(alpha: 0.12),
                               width: 1,
                             ),
                           ),
@@ -410,94 +411,103 @@ class _MainListScreenState extends State<MainListScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 // Цветная полоска категории слева.
-                                Container(
-                                  width: 4,
-                                  color: categoryColor,
-                                ),
+                                Container(width: 4, color: categoryColor),
                                 Expanded(
                                   child: ListTile(
-                            leading: Checkbox(
-                              value: item.isCompleted,
-                              onChanged: (_) => _toggleCompleted(item),
-                            ),
-                            title: Text(
-                              item.title,
-                              style: TextStyle(
-                                decoration: item.isCompleted
-                                    ? TextDecoration.lineThrough
-                                    : TextDecoration.none,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (item.description.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    item.description,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                                const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 4,
-                                  children: [
-                                    if (item.category.isNotEmpty)
-                                      Chip(
-                                        label: Text(
-                                          item.category,
-                                          style: TextStyle(
-                                            color: categoryColor,
-                                            fontWeight: FontWeight.w600,
+                                    leading: Checkbox(
+                                      value: item.isCompleted,
+                                      onChanged: (_) => _toggleCompleted(item),
+                                    ),
+                                    title: Text(
+                                      item.title,
+                                      style: TextStyle(
+                                        decoration: item.isCompleted
+                                            ? TextDecoration.lineThrough
+                                            : TextDecoration.none,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (item.description.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            item.description,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                        ),
-                                        backgroundColor: categoryColor.withOpacity(0.12),
-                                        side: BorderSide(
-                                          color: categoryColor.withOpacity(0.30),
-                                        ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    if (item.priority.isNotEmpty)
-                                      Builder(
-                                        builder: (context) {
-                                          final priorityColor =
-                                              _priorityColor(item.priority);
-
-                                          return Chip(
-                                            label: Text(
-                                              item.priority,
-                                              style: TextStyle(
-                                                color: priorityColor,
-                                                fontWeight: FontWeight.w600,
+                                        ],
+                                        const SizedBox(height: 6),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 4,
+                                          children: [
+                                            if (item.category.isNotEmpty)
+                                              Chip(
+                                                label: Text(
+                                                  item.category,
+                                                  style: TextStyle(
+                                                    color: categoryColor,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                                backgroundColor: categoryColor
+                                                    .withValues(alpha: 0.12),
+                                                side: BorderSide(
+                                                  color: categoryColor
+                                                      .withValues(alpha: 0.30),
+                                                ),
+                                                visualDensity:
+                                                    VisualDensity.compact,
                                               ),
-                                            ),
-                                            backgroundColor: priorityColor
-                                                .withOpacity(0.10),
-                                            side: BorderSide(
-                                              color: priorityColor
-                                                  .withOpacity(0.28),
-                                            ),
-                                            visualDensity:
-                                                VisualDensity.compact,
-                                          );
-                                        },
+                                            if (item.priority.isNotEmpty)
+                                              Builder(
+                                                builder: (context) {
+                                                  final priorityColor =
+                                                      _priorityColor(
+                                                        item.priority,
+                                                      );
+
+                                                  return Chip(
+                                                    label: Text(
+                                                      item.priority,
+                                                      style: TextStyle(
+                                                        color: priorityColor,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    backgroundColor:
+                                                        priorityColor
+                                                            .withValues(
+                                                              alpha: 0.10,
+                                                            ),
+                                                    side: BorderSide(
+                                                      color: priorityColor
+                                                          .withValues(
+                                                            alpha: 0.28,
+                                                          ),
+                                                    ),
+                                                    visualDensity:
+                                                        VisualDensity.compact,
+                                                  );
+                                                },
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    trailing: IconButton(
+                                      tooltip: 'Удалить',
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: Colors.red,
                                       ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Удалить',
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
-                              ),
-                              onPressed: () => _confirmAndDelete(item),
-                            ),
-                            onTap: () => _openDetailScreen(item),
+                                      onPressed: () => _confirmAndDelete(item),
+                                    ),
+                                    onTap: () => _openDetailScreen(item),
                                   ),
                                 ),
                               ],
